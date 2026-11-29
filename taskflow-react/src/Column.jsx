@@ -1,6 +1,6 @@
 import TaskCard from "./TaskCard";
 
-function Column({ title, tasks, onMove, onDelete, outdated = false }) {
+function Column({ title, tasks, onMove, onDelete, onEdit, outdated = false }) {
   return (
     <section className="column">
       <h3>
@@ -14,6 +14,7 @@ function Column({ title, tasks, onMove, onDelete, outdated = false }) {
             task={task}
             onMove={onMove}
             onDelete={onDelete}
+            onEdit={onEdit}
             outdated={outdated}
           />
         ))}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Header from "./Header";
 import TaskForm from "./TaskForm";
+import Toolbar from "./Toolbar";
 import Board from "./Board";
 import "./App.css";
 
@@ -31,6 +32,8 @@ function loadTasks() {
 
 function App() {
   const [tasks, setTasks] = useState(loadTasks);
+  const [query, setQuery] = useState("");
+  const [priority, setPriority] = useState("all");
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(tasks));
@@ -43,6 +46,18 @@ function App() {
 
   const deleteTask = (id) => setTasks(tasks.filter((t) => t.id !== id));
 
+  const editTask = (id, title) =>
+    setTasks(tasks.map((t) => (t.id === id ? { ...t, title } : t)));
+
+  const clearDone = () => setTasks(tasks.filter((t) => t.status !== "done"));
+
+  const text = query.trim().toLowerCase();
+  const visibleTasks = tasks.filter((t) => {
+    const matchesText = `${t.title} ${t.description}`.toLowerCase().includes(text);
+    const matchesPriority = priority === "all" || t.priority === priority;
+    return matchesText && matchesPriority;
+  });
+
   return (
     <>
       <Header count={tasks.length} />
@@ -51,7 +66,16 @@ function App() {
       <main id="board">
         <h2>All Tasks</h2>
         <p id="summary">{tasks.length} tasks</p>
-        <Board tasks={tasks} onMove={moveTask} onDelete={deleteTask} />
+
+        <Toolbar
+          query={query}
+          priority={priority}
+          onQueryChange={setQuery}
+          onPriorityChange={setPriority}
+          onClearDone={clearDone}
+        />
+
+        <Board tasks={visibleTasks} onMove={moveTask} onDelete={deleteTask} onEdit={editTask} />
       </main>
 
       <footer id="about">

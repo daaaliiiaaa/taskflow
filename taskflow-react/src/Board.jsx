@@ -11,17 +11,17 @@ function isOutdated(task) {
   return task.status !== "done" && task.endDate < todayString();
 }
 
-function Board({ tasks, onMove, onDelete }) {
+function Board({ tasks, onMove, onDelete, onEdit }) {
   const outdated = tasks.filter(isOutdated);
   const active = tasks.filter((t) => !isOutdated(t));
   const withStatus = (status) => active.filter((t) => t.status === status);
 
   return (
     <div className="columns">
-      <Column title="To Do" tasks={withStatus("to-do")} onMove={onMove} onDelete={onDelete} />
-      <Column title="Doing" tasks={withStatus("doing")} onMove={onMove} onDelete={onDelete} />
-      <Column title="Done" tasks={withStatus("done")} onMove={onMove} onDelete={onDelete} />
-      <Column title="Outdated" tasks={outdated} onMove={onMove} onDelete={onDelete} outdated />
+      <Column title="To Do" tasks={withStatus("to-do")} onMove={onMove} onDelete={onDelete} onEdit={onEdit} />
+      <Column title="Doing" tasks={withStatus("doing")} onMove={onMove} onDelete={onDelete} onEdit={onEdit} />
+      <Column title="Done" tasks={withStatus("done")} onMove={onMove} onDelete={onDelete} onEdit={onEdit} />
+      <Column title="Outdated" tasks={outdated} onMove={onMove} onDelete={onDelete} onEdit={onEdit} outdated />
     </div>
   );
 }
