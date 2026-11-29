@@ -764,3 +764,29 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Navigation ---------- */
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+nav a {
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-btn);
+  color: var(--maroon);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--cream);
+}
+
+nav a:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
