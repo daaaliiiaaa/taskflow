@@ -60,6 +60,7 @@ def health():
 def list_tasks(
     status: Literal["todo", "doing", "done"] | None = None,
     priority: Literal["low", "medium", "high"] | None = None,
+    q: str | None = None,
     limit: int = 20,
 ):
     result = [
@@ -67,6 +68,7 @@ def list_tasks(
         for t in TASKS
         if (status is None or t["status"] == status)
         and (priority is None or t["priority"] == priority)
+        and (q is None or q.lower() in t["title"].lower())
     ]
     return result[:limit]
 
@@ -101,3 +103,20 @@ def update_task(task_id: int, data: TaskUpdate):
 @app.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int):
     TASKS.remove(find_task(task_id))
+
+
+NEXT_STATUS = {"todo": "doing", "doing": "done"}
+
+
+@app.post("/tasks/{task_id}/move", response_model=Task)
+def move_task(task_id: int):
+    task = find_task(task_id)
+    if task["status"] not in NEXT_STATUS:
+        raise HTTPException(status_code=409, detail="Task is already done")
+    task["status"] = NEXT_STATUS[task["status"]]
+    return task
+
+
+@app.get("/stats")
+def stats():
+    return {s: sum(1 for t in TASKS if t["status"] == s) for s in ("todo", "doing", "done")}

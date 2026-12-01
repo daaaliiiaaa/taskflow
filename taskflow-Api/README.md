@@ -37,6 +37,9 @@ Then open http://127.0.0.1:8000/docs for the interactive documentation.
 | PUT | `/tasks/{id}` | `TaskCreate` | 200 | 404, 422 |
 | PATCH | `/tasks/{id}` | `TaskUpdate` | 200 | 404, 422 |
 | DELETE | `/tasks/{id}` | none | 204 | 404 |
+| GET | `/tasks?q=` | none | 200 | 422 |
+| POST | `/tasks/{id}/move` | none | 200 | 404, 409 |
+| GET | `/stats` | none | 200 | none |
 
 Models:
 - `TaskCreate`: `title` (1 to 100 characters), `priority` (`low`, `medium` or `high`, default `medium`)
