@@ -1,8 +1,23 @@
+# Python
 __pycache__/
 *.pyc
-.env
 .venv/
 venv/
-tasks.json
+.pytest_cache/
+.ruff_cache/
+*.db
+
+# Node
+node_modules/
+dist/
+
+# Secrets
+.env
+.env.local
+.env.production.local
+
+# Editors
 .vscode/
+.idea/
 .DS_Store
+tasks.json
