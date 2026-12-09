@@ -1,0 +1,8 @@
+flowchart LR
+    U["Student<br/>browser or phone"] -->|HTTPS| P["React app<br/>Cloudflare Pages"]
+    P -->|"fetch + JWT<br/>VITE_API_URL"| A["FastAPI<br/>Render (Docker)"]
+    A -->|"SQLAlchemy<br/>DATABASE_URL"| D[("PostgreSQL<br/>Supabase")]
+    A -->|"GROQ_API_KEY<br/>structured JSON"| G["Groq<br/>gpt-oss-20b"]
+    GH["GitHub<br/>PR + review"] -->|"Actions: ruff, pytest,<br/>build, docker"| CI{"CI green?"}
+    CI -->|yes| A
+    CI -->|yes| P
