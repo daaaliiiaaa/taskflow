@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, clearToken, getToken } from "./api";
 import AuthForm from "./AuthForm";
 import Board from "./Board";
 import Header from "./Header";
-import TaskForm from "./TaskForm";
+import Overview from "./Overview";
+import TaskDialog from "./TaskDialog";
+import Toast from "./Toast";
 import Toolbar from "./Toolbar";
 import "./App.css";
 
 const NEXT = { todo: "doing", doing: "done", done: "todo" };
+const MOVED = { doing: "Started", done: "Done", todo: "Reopened" };
 
 function App() {
   const [loggedIn, setLoggedIn] = useState(Boolean(getToken()));
@@ -18,6 +21,15 @@ function App() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [priority, setPriority] = useState("all");
+  const [dialog, setDialog] = useState({ open: false, task: null });
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+
+  const notify = useCallback((text, options = {}) => {
+    clearTimeout(toastTimer.current);
+    setToast({ text, ...options });
+    toastTimer.current = setTimeout(() => setToast(null), options.action ? 6000 : 3500);
+  }, []);
 
   const refreshStats = useCallback(() => {
     api("/stats").then(setStats).catch(() => {});
@@ -42,11 +54,6 @@ function App() {
     if (loggedIn) fetchBoard();
   }, [loggedIn, fetchBoard]);
 
-  function retry() {
-    setLoading(true);
-    fetchBoard();
-  }
-
   useEffect(() => {
     const onLogout = () => {
       setLoggedIn(false);
@@ -65,34 +72,53 @@ function App() {
     setStats(null);
   }
 
+  function retry() {
+    setLoading(true);
+    fetchBoard();
+  }
+
   const replace = (updated) => setTasks((ts) => ts.map((t) => (t.id === updated.id ? updated : t)));
 
   async function guarded(fn) {
-    setError("");
     try {
       await fn();
       refreshStats();
     } catch (err) {
-      setError(err.message);
+      notify(err.message, { error: true });
     }
   }
 
+  async function restore(task) {
+    const { title, description, priority, status, start_date, end_date } = task;
+    await guarded(async () => {
+      const copy = await api("/tasks", {
+        method: "POST",
+        body: { title, description, priority, status, start_date, end_date },
+      });
+      setTasks((ts) => [copy, ...ts]);
+      setToast(null);
+    });
+  }
+
   const actions = {
-    add: async (data) => {
-      const task = await api("/tasks", { method: "POST", body: data });
-      setTasks((ts) => [task, ...ts]);
-      refreshStats();
-    },
+    openEdit: (task) => setDialog({ open: true, task }),
     move: (task) =>
-      guarded(async () => replace(await api(`/tasks/${task.id}`, { method: "PATCH", body: { status: NEXT[task.status] } }))),
-    edit: (id, title) =>
-      guarded(async () => replace(await api(`/tasks/${id}`, { method: "PATCH", body: { title } }))),
-    remove: (id) =>
       guarded(async () => {
-        await api(`/tasks/${id}`, { method: "DELETE" });
-        setTasks((ts) => ts.filter((t) => t.id !== id));
+        const updated = await api(`/tasks/${task.id}`, { method: "PATCH", body: { status: NEXT[task.status] } });
+        replace(updated);
+        notify(`${MOVED[updated.status]}: ${updated.title}`);
       }),
-    suggest: async (id) => replace(await api(`/tasks/${id}/suggest`, { method: "POST" })),
+    remove: (task) =>
+      guarded(async () => {
+        await api(`/tasks/${task.id}`, { method: "DELETE" });
+        setTasks((ts) => ts.filter((t) => t.id !== task.id));
+        notify(`Deleted "${task.title}"`, { action: { label: "Undo", run: () => restore(task) } });
+      }),
+    suggest: async (id) => {
+      const updated = await api(`/tasks/${id}/suggest`, { method: "POST" });
+      replace(updated);
+      notify(`AI planned ${updated.steps.length} steps`);
+    },
     toggleStep: (taskId, stepId, done) =>
       guarded(async () => {
         const step = await api(`/tasks/${taskId}/steps/${stepId}`, { method: "PATCH", body: { done } });
@@ -104,12 +130,26 @@ function App() {
       }),
   };
 
+  async function saveTask(data) {
+    if (dialog.task) {
+      const updated = await api(`/tasks/${dialog.task.id}`, { method: "PATCH", body: data });
+      replace(updated);
+      notify("Changes saved");
+    } else {
+      const created = await api("/tasks", { method: "POST", body: data });
+      setTasks((ts) => [created, ...ts]);
+      notify("Task added");
+    }
+    refreshStats();
+  }
+
   async function clearDone() {
     const done = tasks.filter((t) => t.status === "done");
-    if (done.length === 0 || !window.confirm(`Delete ${done.length} done tasks?`)) return;
+    if (done.length === 0 || !window.confirm(`Delete ${done.length} finished task(s)?`)) return;
     await guarded(async () => {
       await Promise.all(done.map((t) => api(`/tasks/${t.id}`, { method: "DELETE" })));
       setTasks((ts) => ts.filter((t) => t.status !== "done"));
+      notify(`Cleared ${done.length} finished task(s)`);
     });
   }
 
@@ -133,37 +173,62 @@ function App() {
 
   return (
     <>
-      <Header user={user} stats={stats} onLogout={logout} />
-      <TaskForm onAdd={actions.add} />
+      <a href="#board" className="skip-link">Skip to board</a>
+      <Header user={user} onLogout={logout} />
 
-      <main id="board">
-        <h2>All Tasks</h2>
-        <p id="summary">{loading ? "Loading your board…" : `${tasks.length} tasks`}</p>
-        {error && (
-          <p className="banner-error" role="alert">
-            {error} <button type="button" className="link" onClick={retry}>Retry</button>
-          </p>
-        )}
+      <main className="page">
+        <Overview user={user} stats={stats} loading={loading} />
 
-        <Toolbar
-          query={query}
-          priority={priority}
-          onQueryChange={setQuery}
-          onPriorityChange={setPriority}
-          onClearDone={clearDone}
-        />
+        <section id="board" className="board" aria-labelledby="board-title">
+          <div className="section-head">
+            <h2 id="board-title">Board</h2>
+            <p className="muted">
+              {loading ? "Loading your tasks" : `${visibleTasks.length} of ${tasks.length} tasks`}
+            </p>
+          </div>
 
-        <Board tasks={visibleTasks} actions={actions} />
+          {error && (
+            <div className="banner" role="alert">
+              <span>{error}</span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={retry}>Try again</button>
+            </div>
+          )}
+
+          <Toolbar
+            query={query}
+            priority={priority}
+            onQueryChange={setQuery}
+            onPriorityChange={setPriority}
+            onClearDone={clearDone}
+            onNew={() => setDialog({ open: true, task: null })}
+            doneCount={tasks.filter((t) => t.status === "done").length}
+          />
+
+          <Board tasks={visibleTasks} actions={actions} loading={loading} />
+        </section>
       </main>
 
-      <footer id="about">
-        <p className="team-title">Built by</p>
-        <ul className="team">
-          <li>Dalia Obeidat</li>
-          <li>Deema Hammouri</li>
-          <li>Feras</li>
-        </ul>
+      <footer id="about" className="footer">
+        <div className="footer-inner">
+          <div>
+            <p className="footer-title">TaskFlow</p>
+            <p className="muted">Built for the Full-Stack AI Bootcamp capstone. React, FastAPI, PostgreSQL and Groq.</p>
+          </div>
+          <ul className="team" aria-label="Team">
+            <li>Dalia Obeidat</li>
+            <li>Deema Hammouri</li>
+            <li>Feras Harb</li>
+          </ul>
+        </div>
       </footer>
+
+      <TaskDialog
+        open={dialog.open}
+        task={dialog.task}
+        onClose={() => setDialog({ open: false, task: null })}
+        onSave={saveTask}
+      />
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );
 }

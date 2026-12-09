@@ -1,10 +1,30 @@
 import { useState } from "react";
+import Icon from "./Icon";
 
-const MOVE_LABEL = { todo: "Start", doing: "Finish", done: "Reopen" };
+const MOVE = {
+  todo: { label: "Start", icon: "arrowRight" },
+  doing: { label: "Finish", icon: "check" },
+  done: { label: "Reopen", icon: "rotate" },
+};
 
-function TaskCard({ task, actions, outdated }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(task.title);
+function formatDate(value) {
+  if (!value) return "";
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function Ring({ done, total }) {
+  const r = 8;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg className="ring" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <circle cx="11" cy="11" r={r} className="ring-track" />
+      <circle cx="11" cy="11" r={r} className="ring-fill"
+        strokeDasharray={c} strokeDashoffset={c - (total ? done / total : 0) * c} />
+    </svg>
+  );
+}
+
+function TaskCard({ task, actions, late }) {
   const [busy, setBusy] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [aiError, setAiError] = useState("");
@@ -16,17 +36,6 @@ function TaskCard({ task, actions, outdated }) {
     } finally {
       setBusy(false);
     }
-  }
-
-  function startEdit() {
-    setDraft(task.title);
-    setEditing(true);
-  }
-
-  function finishEdit() {
-    const title = draft.trim();
-    setEditing(false);
-    if (title && title !== task.title) run(() => actions.edit(task.id, title));
   }
 
   async function suggest() {
@@ -42,49 +51,51 @@ function TaskCard({ task, actions, outdated }) {
   }
 
   const doneSteps = task.steps.filter((s) => s.done).length;
+  const move = MOVE[task.status];
 
   return (
-    <li className={`task priority-${task.priority}${outdated ? " is-outdated" : ""}`}>
-      <div className="task-head">
-        {editing ? (
-          <input
-            aria-label="Edit task title"
-            maxLength="100"
-            autoFocus
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={finishEdit}
-            onKeyDown={(e) => e.key === "Enter" && finishEdit()}
-          />
-        ) : (
-          <strong title="Double-click to edit" onDoubleClick={startEdit}>
-            {task.title}
-          </strong>
-        )}
-        <span className={`badge badge-${task.priority}`}>{task.priority}</span>
+    <li className={`card${late ? " is-late" : ""}${task.status === "done" ? " is-done" : ""}`}>
+      <div className="card-top">
+        <span className={`chip chip-${task.priority}`}>{task.priority}</span>
+        <div className="card-tools">
+          <button type="button" className="icon-btn" aria-label={`Edit ${task.title}`} onClick={() => actions.openEdit(task)}>
+            <Icon name="pencil" size={15} />
+          </button>
+          <button type="button" className="icon-btn danger" aria-label={`Delete ${task.title}`} disabled={busy}
+            onClick={() => run(() => actions.remove(task))}>
+            <Icon name="trash" size={15} />
+          </button>
+        </div>
       </div>
-      {task.description && <p className="task-desc">{task.description}</p>}
+
+      <h4 className="card-title">{task.title}</h4>
+      {task.description && <p className="card-desc">{task.description}</p>}
+
       {(task.start_date || task.end_date) && (
-        <p className="task-dates">
-          {task.start_date || "…"} → {task.end_date || "…"}
+        <p className={`card-date${late ? " late" : ""}`}>
+          <Icon name="calendar" size={14} />
+          {task.start_date && formatDate(task.start_date)}
+          {task.start_date && task.end_date && " – "}
+          {task.end_date && formatDate(task.end_date)}
+          {late && <span className="late-tag">Overdue</span>}
         </p>
       )}
 
       {task.steps.length > 0 && (
         <div className="steps">
-          <p className="steps-title">
-            AI steps <span>{doneSteps}/{task.steps.length}</span>
+          <p className="steps-head">
+            <Ring done={doneSteps} total={task.steps.length} />
+            <span>Steps</span>
+            <span className="steps-count">{doneSteps} of {task.steps.length}</span>
           </p>
           <ol>
             {task.steps.map((step) => (
               <li key={step.id}>
-                <label className={step.done ? "step-done" : ""}>
-                  <input
-                    type="checkbox"
-                    checked={step.done}
-                    onChange={() => actions.toggleStep(task.id, step.id, !step.done)}
-                  />
-                  {step.text}
+                <label className={step.done ? "is-checked" : ""}>
+                  <input type="checkbox" checked={step.done}
+                    onChange={() => actions.toggleStep(task.id, step.id, !step.done)} />
+                  <span className="checkbox" aria-hidden="true"><Icon name="check" size={12} /></span>
+                  <span>{step.text}</span>
                 </label>
               </li>
             ))}
@@ -92,21 +103,18 @@ function TaskCard({ task, actions, outdated }) {
         </div>
       )}
 
-      {aiError && <p className="ai-error" role="alert">{aiError}</p>}
+      {aiError && <p className="inline-error small" role="alert"><Icon name="alert" size={14} /> {aiError}</p>}
 
-      <div className="task-actions">
-        <button type="button" className="step" disabled={busy}
-          onClick={() => run(() => actions.move(task))}>
-          {MOVE_LABEL[task.status]}
-        </button>
+      <div className="card-actions">
         {task.status !== "done" && (
-          <button type="button" className="ai" disabled={thinking} onClick={suggest}>
-            {thinking ? "Thinking…" : task.steps.length ? "✨ New steps" : "✨ Break into steps"}
+          <button type="button" className="btn btn-ai btn-sm" disabled={thinking} onClick={suggest}>
+            {thinking ? <span className="spinner" aria-hidden="true" /> : <Icon name="sparkles" size={15} />}
+            {thinking ? "Thinking" : task.steps.length ? "New steps" : "Break into steps"}
           </button>
         )}
-        <button type="button" className="delete" disabled={busy}
-          onClick={() => window.confirm(`Delete "${task.title}"?`) && run(() => actions.remove(task.id))}>
-          Delete
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+          onClick={() => run(() => actions.move(task))}>
+          <Icon name={move.icon} size={15} /> {move.label}
         </button>
       </div>
     </li>
