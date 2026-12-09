@@ -146,21 +146,17 @@ def delete_task(task_id: int, db: Session = Depends(get_db), user: models.User =
 
 @app.get("/stats", response_model=schemas.Stats, tags=["tasks"])
 def stats(db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    """Counts that match the board: late tasks are counted only as outdated."""
+    is_late = (models.Task.status != "done") & (models.Task.end_date < date.today())
     rows = db.execute(
         select(models.Task.status, func.count())
-        .where(models.Task.user_id == user.id)
+        .where(models.Task.user_id == user.id, ~is_late | models.Task.end_date.is_(None))
         .group_by(models.Task.status)
     ).all()
     counts = {"todo": 0, "doing": 0, "done": 0}
     counts.update({status: n for status, n in rows})
     outdated = db.scalar(
-        select(func.count())
-        .select_from(models.Task)
-        .where(
-            models.Task.user_id == user.id,
-            models.Task.status != "done",
-            models.Task.end_date < date.today(),
-        )
+        select(func.count()).select_from(models.Task).where(models.Task.user_id == user.id, is_late)
     )
     return {**counts, "outdated": outdated or 0}
 

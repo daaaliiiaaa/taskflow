@@ -7,6 +7,8 @@ One task board for a student team, with an AI that splits a big task into small 
 
 ![CI](https://github.com/daaaliiiaaa/taskflow/actions/workflows/ci.yml/badge.svg)
 
+![TaskFlow board](docs/screenshots/board.png)
+
 ## The problem
 
 Student teams share their work in chats and personal notes. Nobody sees who is doing what,
@@ -39,6 +41,16 @@ deadlines are missed because tasks are scattered, and big tasks feel too large t
 - The steps are saved in the `steps` table, so they stay after a refresh, and the student ticks them off.
 - When the AI fails the user sees a clear message: `429` "The AI is busy, try again in a minute", `502` "The AI couldn't answer, try again". The button shows "Thinking…" and is disabled while waiting.
 - The prompt says the task text is data, not instructions, and the student decides what to keep.
+
+## Design
+
+Inspired by Apple's Human Interface Guidelines: system font stack, Apple system colors, translucent navigation bar,
+segmented control, sheets for create and edit, toasts with Undo, and full light and dark mode.
+It works from 375px phones to wide screens, respects reduced motion, and every icon button has an accessible name.
+
+| Light | Dark | Mobile |
+|-------|------|--------|
+| ![Login](docs/screenshots/login.png) | ![Dark](docs/screenshots/board-dark.png) | ![Mobile](docs/screenshots/mobile.png) |
 
 ## Architecture
 
@@ -138,6 +150,6 @@ taskflow/
 |--------|------|
 | Dalia Obeidat | |
 | Deema Hammouri | |
-| Feras | |
+| Feras Harb | |
 
 **Next steps:** shared team boards (projects with members), assigning a task to a teammate, and deadline reminders.

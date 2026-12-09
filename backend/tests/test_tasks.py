@@ -49,4 +49,5 @@ def test_stats(client, auth):
     add(client, auth)
     add(client, auth, status="done")
     add(client, auth, end_date="2020-01-01")
-    assert client.get("/stats", headers=auth).json() == {"todo": 2, "doing": 0, "done": 1, "outdated": 1}
+    add(client, auth, status="done", end_date="2020-01-01")  # done tasks are never late
+    assert client.get("/stats", headers=auth).json() == {"todo": 1, "doing": 0, "done": 2, "outdated": 1}
