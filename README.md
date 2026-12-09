@@ -2,8 +2,8 @@
 
 One task board for a student team, with an AI that splits a big task into small steps.
 
-**App:** _coming soon (Cloudflare Pages link)_
-**API docs:** _coming soon (Render link)/docs_
+**App:** https://taskflow-team.daliaobeidat0.workers.dev
+**API docs:** https://taskflow-api-vnbk.onrender.com/docs
 
 ![CI](https://github.com/daaaliiiaaa/taskflow/actions/workflows/ci.yml/badge.svg)
 
@@ -87,7 +87,17 @@ Full interactive docs at `/docs`. Every task route needs `Authorization: Bearer 
 
 - `backend/tests/`: 16 pytest tests with `TestClient` and a SQLite test database: register and login, validation, two users who can't see each other's tasks, stats, and the AI endpoint with a fake AI (success, 502 and 429).
 - `.github/workflows/ci.yml` runs on every push and pull request: ruff, pytest and a Docker build for the backend; ESLint and a build for the frontend.
-- Render deploys only after CI passes.
+- Render deploys the API from `backend/` (Docker) and Cloudflare deploys the React app; both redeploy on every merge to `main`.
+
+## Deployment
+
+| Part | Where | Settings |
+|------|-------|----------|
+| API | Render, Docker, root `backend` | `DATABASE_URL`, `SECRET_KEY`, `GROQ_API_KEY`, `ALLOWED_ORIGINS` |
+| App | Cloudflare Workers static assets | build `npm run build` from the repo root, `VITE_API_URL` |
+| Database | Supabase PostgreSQL | Session pooler URL with `postgresql+psycopg://` |
+
+The free Render instance sleeps when idle; the first request after a break takes up to a minute.
 
 ## Run it locally
 
