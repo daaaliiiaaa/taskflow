@@ -108,6 +108,20 @@ function App() {
         replace(updated);
         notify(`${MOVED[updated.status]}: ${updated.title}`);
       }),
+    drop: (id, status) => {
+      const task = tasks.find((t) => t.id === id);
+      if (!task || task.status === status) return;
+      setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, status } : t)));
+      guarded(async () => {
+        try {
+          replace(await api(`/tasks/${id}`, { method: "PATCH", body: { status } }));
+          notify(`${MOVED[status]}: ${task.title}`);
+        } catch (err) {
+          replace(task);
+          throw err;
+        }
+      });
+    },
     remove: (task) =>
       guarded(async () => {
         await api(`/tasks/${task.id}`, { method: "DELETE" });

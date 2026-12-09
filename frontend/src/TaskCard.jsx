@@ -12,6 +12,18 @@ function formatDate(value) {
   return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+function dueLabel(value) {
+  if (!value) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(`${value}T00:00:00`) - today) / 86400000);
+  if (days < 0) return { text: `${-days} day${days === -1 ? "" : "s"} late`, tone: "late" };
+  if (days === 0) return { text: "Due today", tone: "soon" };
+  if (days === 1) return { text: "Due tomorrow", tone: "soon" };
+  if (days <= 7) return { text: `${days} days left`, tone: "week" };
+  return null;
+}
+
 function Ring({ done, total }) {
   const r = 8;
   const c = 2 * Math.PI * r;
@@ -52,9 +64,19 @@ function TaskCard({ task, actions, late }) {
 
   const doneSteps = task.steps.filter((s) => s.done).length;
   const move = MOVE[task.status];
+  const due = task.status === "done" ? null : dueLabel(task.end_date);
 
   return (
-    <li className={`card${late ? " is-late" : ""}${task.status === "done" ? " is-done" : ""}`}>
+    <li
+      className={`card${late ? " is-late" : ""}${task.status === "done" ? " is-done" : ""}`}
+      draggable="true"
+      onDragStart={(e) => {
+        e.dataTransfer.setData("text/plain", String(task.id));
+        e.dataTransfer.effectAllowed = "move";
+        e.currentTarget.classList.add("is-dragging");
+      }}
+      onDragEnd={(e) => e.currentTarget.classList.remove("is-dragging")}
+    >
       <div className="card-top">
         <span className={`chip chip-${task.priority}`}>{task.priority}</span>
         <div className="card-tools">
@@ -77,7 +99,7 @@ function TaskCard({ task, actions, late }) {
           {task.start_date && formatDate(task.start_date)}
           {task.start_date && task.end_date && " – "}
           {task.end_date && formatDate(task.end_date)}
-          {late && <span className="late-tag">Overdue</span>}
+          {due && <span className={`due-tag due-${due.tone}`}>{due.text}</span>}
         </p>
       )}
 

@@ -81,3 +81,14 @@ class Stats(BaseModel):
     doing: int
     done: int
     outdated: int
+
+
+class DraftIn(BaseModel):
+    text: str = Field(min_length=3, max_length=300)
+
+
+class DraftOut(BaseModel):
+    title: str
+    description: str
+    priority: Priority
+    end_date: date | None

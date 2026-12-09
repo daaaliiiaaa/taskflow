@@ -184,6 +184,29 @@ def suggest_steps(task_id: int, db: Session = Depends(get_db), user: models.User
     return task
 
 
+@app.post("/ai/draft", response_model=schemas.DraftOut, tags=["ai"])
+def draft_task(data: schemas.DraftIn, user: models.User = Depends(get_current_user)):
+    """Turn one sentence into a task draft. Nothing is saved: the user checks it first."""
+    today = date.today()
+    try:
+        draft = ai.draft_task(data.text.strip(), today)
+    except groq.RateLimitError:
+        raise HTTPException(429, "The AI is busy, try again in a minute")
+    except (groq.APIError, ValueError) as e:
+        logger.warning("AI draft failed: %s", e)
+        raise HTTPException(502, "The AI couldn't answer, try again")
+
+    try:
+        end = date.fromisoformat(draft.end_date) if draft.end_date else None
+    except ValueError:
+        end = None
+    if end and end < today:
+        end = None
+    priority = draft.priority if draft.priority in ("low", "medium", "high") else "medium"
+    title = draft.title.strip()[:100] or data.text.strip()[:100]
+    return {"title": title, "description": draft.description.strip()[:500], "priority": priority, "end_date": end}
+
+
 @app.patch("/tasks/{task_id}/steps/{step_id}", response_model=schemas.StepOut, tags=["ai"])
 def update_step(
     task_id: int,

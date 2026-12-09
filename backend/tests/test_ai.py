@@ -52,3 +52,32 @@ def test_cannot_suggest_for_other_users_task(client, auth, monkeypatch):
     tid = client.post("/tasks", json={"title": "Write report"}, headers=auth).json()["id"]
     other = make_user(client, email="omar@example.com", name="Omar")
     assert client.post(f"/tasks/{tid}/suggest", headers=other).status_code == 404
+
+
+def test_draft_fills_the_form(client, auth, monkeypatch):
+    def fake_draft(text, today):
+        return ai.TaskDraft(
+            title="Finish the report", description="Final version.", priority="high", end_date="2099-01-02"
+        )
+
+    monkeypatch.setattr(ai, "draft_task", fake_draft)
+    r = client.post("/ai/draft", json={"text": "finish the report by friday, urgent"}, headers=auth)
+    assert r.status_code == 200
+    assert r.json() == {"title": "Finish the report", "description": "Final version.",
+                        "priority": "high", "end_date": "2099-01-02"}
+    # nothing is saved until the user adds it
+    assert client.get("/tasks", headers=auth).json() == []
+
+
+def test_draft_cleans_bad_ai_output(client, auth, monkeypatch):
+    def messy(text, today):
+        return ai.TaskDraft(title="  ", description="", priority="urgent!!", end_date="last tuesday")
+
+    monkeypatch.setattr(ai, "draft_task", messy)
+    r = client.post("/ai/draft", json={"text": "call the client"}, headers=auth)
+    assert r.json() == {"title": "call the client", "description": "", "priority": "medium", "end_date": None}
+
+
+def test_draft_needs_login_and_text(client, auth):
+    assert client.post("/ai/draft", json={"text": "hello"}).status_code == 401
+    assert client.post("/ai/draft", json={"text": "hi"}, headers=auth).status_code == 422
