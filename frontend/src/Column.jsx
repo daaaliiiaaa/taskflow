@@ -1,6 +1,6 @@
 import TaskCard from "./TaskCard";
 
-function Column({ title, tasks, onMove, onDelete, onEdit, outdated = false }) {
+function Column({ title, tasks, actions, outdated = false }) {
   return (
     <section className="column">
       <h3>
@@ -9,14 +9,7 @@ function Column({ title, tasks, onMove, onDelete, onEdit, outdated = false }) {
       <ul>
         {tasks.length === 0 && <li className="empty">Nothing here yet</li>}
         {tasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            onMove={onMove}
-            onDelete={onDelete}
-            onEdit={onEdit}
-            outdated={outdated}
-          />
+          <TaskCard key={task.id} task={task} actions={actions} outdated={outdated} />
         ))}
       </ul>
     </section>

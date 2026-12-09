@@ -6,26 +6,41 @@ const empty = {
   startDate: "",
   endDate: "",
   priority: "medium",
-  status: "to-do",
+  status: "todo",
 };
 
 function TaskForm({ onAdd }) {
   const [form, setForm] = useState(empty);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.id]: e.target.value });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (form.endDate < form.startDate) {
+    if (form.startDate && form.endDate && form.endDate < form.startDate) {
       setError("End date cannot be before start date");
       return;
     }
     setError("");
-    onAdd({ ...form, title: form.title.trim() });
-    setForm(empty);
+    setBusy(true);
+    try {
+      await onAdd({
+        title: form.title.trim(),
+        description: form.description.trim(),
+        priority: form.priority,
+        status: form.status,
+        start_date: form.startDate || null,
+        end_date: form.endDate || null,
+      });
+      setForm(empty);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -33,19 +48,19 @@ function TaskForm({ onAdd }) {
       <h2>Add Task</h2>
       <form id="taskForm" onSubmit={handleSubmit}>
         <label htmlFor="title">Task Name:</label>
-        <input type="text" id="title" maxLength="60" required
+        <input type="text" id="title" maxLength="100" required
           value={form.title} onChange={handleChange} />
 
         <label htmlFor="description">Description:</label>
-        <textarea id="description" rows="3" maxLength="200"
+        <textarea id="description" rows="3" maxLength="500"
           value={form.description} onChange={handleChange} />
 
         <label htmlFor="startDate">Start Date:</label>
-        <input type="date" id="startDate" required
+        <input type="date" id="startDate"
           value={form.startDate} onChange={handleChange} />
 
         <label htmlFor="endDate">End Date:</label>
-        <input type="date" id="endDate" required
+        <input type="date" id="endDate"
           value={form.endDate} onChange={handleChange} />
 
         <label htmlFor="priority">Priority:</label>
@@ -57,14 +72,14 @@ function TaskForm({ onAdd }) {
 
         <label htmlFor="status">Status:</label>
         <select id="status" value={form.status} onChange={handleChange}>
-          <option value="to-do">To Do</option>
+          <option value="todo">To Do</option>
           <option value="doing">Doing</option>
           <option value="done">Done</option>
         </select>
 
         <p id="formError">{error}</p>
 
-        <button type="submit">Add Task</button>
+        <button type="submit" disabled={busy}>{busy ? "Adding…" : "Add Task"}</button>
       </form>
     </section>
   );
