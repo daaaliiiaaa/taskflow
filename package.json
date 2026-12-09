@@ -1,0 +1,8 @@
+{
+  "name": "taskflow",
+  "private": true,
+  "description": "Root scripts so Cloudflare can build the frontend from the repo root",
+  "scripts": {
+    "build": "npm --prefix frontend ci && npm --prefix frontend run build"
+  }
+}
