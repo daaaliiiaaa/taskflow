@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { api } from "./api";
 import Icon from "./Icon";
 
 const EMPTY = { title: "", description: "", start_date: "", end_date: "", priority: "medium", status: "todo" };
@@ -43,6 +44,31 @@ function SheetForm({ task, onClose, onSave }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const editing = Boolean(task);
+  const [idea, setIdea] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [filled, setFilled] = useState(false);
+
+  async function fillWithAI(e) {
+    e.preventDefault();
+    if (idea.trim().length < 3) return;
+    setError("");
+    setDrafting(true);
+    try {
+      const d = await api("/ai/draft", { method: "POST", body: { text: idea.trim() } });
+      setForm((f) => ({
+        ...f,
+        title: d.title,
+        description: d.description,
+        priority: d.priority,
+        end_date: d.end_date || f.end_date,
+      }));
+      setFilled(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDrafting(false);
+    }
+  }
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -81,9 +107,33 @@ function SheetForm({ task, onClose, onSave }) {
         </button>
       </div>
 
+      {!editing && (
+        <div className="quick-add">
+          <label htmlFor="idea">
+            <Icon name="sparkles" size={16} /> Describe it, and AI fills the form
+          </label>
+          <div className="quick-add-row">
+            <input
+              id="idea"
+              maxLength="300"
+              placeholder="e.g. Finish the report by Friday, it's urgent"
+              value={idea}
+              onChange={(e) => setIdea(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && fillWithAI(e)}
+            />
+            <button type="button" className="btn btn-ai btn-sm" onClick={fillWithAI}
+              disabled={drafting || idea.trim().length < 3}>
+              {drafting ? <span className="spinner" aria-hidden="true" /> : <Icon name="sparkles" size={15} />}
+              {drafting ? "Thinking" : "Fill"}
+            </button>
+          </div>
+          {filled && <p className="hint" role="status">Filled by AI. Check it, then add the task.</p>}
+        </div>
+      )}
+
       <div className="field">
         <label htmlFor="title">Title</label>
-        <input id="title" name="title" required maxLength="100" autoFocus
+        <input id="title" name="title" required maxLength="100" autoFocus={editing}
           placeholder="e.g. Write the project report" value={form.title} onChange={handleChange} />
       </div>
 

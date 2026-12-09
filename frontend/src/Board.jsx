@@ -12,9 +12,9 @@ function isOutdated(task) {
 }
 
 const COLUMNS = [
-  { key: "todo", title: "To Do", tone: "blue", empty: "Add a task to get started." },
-  { key: "doing", title: "Doing", tone: "orange", empty: "Start a task to see it here." },
-  { key: "done", title: "Done", tone: "green", empty: "Finished tasks land here." },
+  { key: "todo", status: "todo", title: "To Do", tone: "blue", empty: "Add a task to get started." },
+  { key: "doing", status: "doing", title: "Doing", tone: "orange", empty: "Start a task to see it here." },
+  { key: "done", status: "done", title: "Done", tone: "green", empty: "Finished tasks land here." },
   { key: "late", title: "Late", tone: "red", empty: "Nothing late. Nice work." },
 ];
 

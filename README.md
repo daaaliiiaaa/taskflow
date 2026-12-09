@@ -31,6 +31,8 @@ deadlines are missed because tasks are scattered, and big tasks feel too large t
 | 6 | As a team member, I want to tick off each step, so that I see how far I got. | | `PATCH /tasks/{id}/steps/{step_id}` |
 | 7 | As a team member, I want late tasks in an Outdated column, so that nothing is forgotten. | | `GET /tasks` |
 | 8 | As a team lead, I want to see how many tasks are in each status, so that I can report progress. | | `GET /stats` |
+| 9 | As a team member, I want to describe a task in one sentence and have the AI fill the form, so that adding tasks is fast. | | `POST /ai/draft` |
+| 10 | As a team member, I want to drag a task to another column, so that moving work feels natural. | | `PATCH /tasks/{id}` |
 
 ## The AI feature
 
@@ -42,10 +44,14 @@ deadlines are missed because tasks are scattered, and big tasks feel too large t
 - When the AI fails the user sees a clear message: `429` "The AI is busy, try again in a minute", `502` "The AI couldn't answer, try again". The button shows "Thinking…" and is disabled while waiting.
 - The prompt says the task text is data, not instructions, and the student decides what to keep.
 
+**Quick add** (`POST /ai/draft`): one sentence such as "finish the report by Friday, it's urgent" becomes a title,
+description, priority and due date. The server gives the model today's date, checks every field again
+(unknown priority → medium, a bad or past date → none), and saves nothing: the student checks the form, then adds it.
+
 ## Design
 
 Inspired by Apple's Human Interface Guidelines: system font stack, Apple system colors, translucent navigation bar,
-segmented control, sheets for create and edit, toasts with Undo, and full light and dark mode.
+segmented control, sheets for create and edit, toasts with Undo, drag and drop between columns (buttons do the same for keyboard users), due-date countdowns, and full light and dark mode.
 It works from 375px phones to wide screens, respects reduced motion, and every icon button has an accessible name.
 
 | Light | Dark | Mobile |
@@ -81,11 +87,12 @@ Full interactive docs at `/docs`. Every task route needs `Authorization: Bearer 
 | GET | `/stats` | none | 200 | 401 |
 | POST | `/tasks/{id}/suggest` | none | 200 | 401, 404, 429, 502 |
 | PATCH | `/tasks/{id}/steps/{step_id}` | `done` | 200 | 401, 404, 422 |
+| POST | `/ai/draft` | `text` | 200 | 401, 422, 429, 502 |
 | GET | `/health` | none | 200 | none |
 
 ## Testing and CI
 
-- `backend/tests/`: 16 pytest tests with `TestClient` and a SQLite test database: register and login, validation, two users who can't see each other's tasks, stats, and the AI endpoint with a fake AI (success, 502 and 429).
+- `backend/tests/`: 19 pytest tests with `TestClient` and a SQLite test database: register and login, validation, two users who can't see each other's tasks, stats, and both AI endpoints with a fake AI (success, cleaning bad AI output, 502 and 429).
 - `.github/workflows/ci.yml` runs on every push and pull request: ruff, pytest and a Docker build for the backend; ESLint and a build for the frontend.
 - Render deploys the API from `backend/` (Docker) and Cloudflare deploys the React app; both redeploy on every merge to `main`.
 

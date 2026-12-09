@@ -1335,3 +1335,92 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- AI quick add ---------- */
+
+.quick-add {
+  margin-bottom: var(--s-5);
+  padding: var(--s-4);
+  background: linear-gradient(135deg, rgba(90, 200, 250, 0.1), rgba(175, 82, 222, 0.1));
+  border: 1px solid color-mix(in srgb, var(--blue) 22%, transparent);
+  border-radius: var(--r-md);
+}
+
+.quick-add label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--s-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quick-add label .icon {
+  color: var(--blue);
+}
+
+.quick-add-row {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.quick-add-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 15px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator);
+  border-radius: var(--r-md);
+}
+
+.quick-add-row input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent);
+}
+
+.quick-add .hint {
+  margin-top: var(--s-2);
+}
+
+/* ---------- Due tags ---------- */
+
+.due-tag {
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 99px;
+}
+
+.due-late {
+  color: #fff;
+  background: var(--red);
+}
+
+.due-soon {
+  color: var(--orange);
+  background: var(--tint-orange);
+}
+
+.due-week {
+  color: var(--blue);
+  background: var(--tint-blue);
+}
+
+/* ---------- Drag and drop ---------- */
+
+.card[draggable="true"] {
+  cursor: grab;
+}
+
+.card.is-dragging {
+  opacity: 0.4;
+}
+
+.column.is-over {
+  background: var(--tone-tint);
+  outline: 2px dashed var(--tone);
+  outline-offset: -2px;
+}

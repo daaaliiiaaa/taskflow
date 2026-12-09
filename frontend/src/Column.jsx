@@ -1,8 +1,29 @@
+import { useState } from "react";
 import TaskCard from "./TaskCard";
 
-function Column({ title, tone, empty, tasks, actions, loading, late }) {
+function Column({ status, title, tone, empty, tasks, actions, loading, late }) {
+  const [over, setOver] = useState(false);
+  const droppable = Boolean(status);
+
   return (
-    <section className={`column tone-${tone}`} aria-label={`${title}, ${tasks.length} tasks`}>
+    <section
+      className={`column tone-${tone}${over ? " is-over" : ""}`}
+      aria-label={`${title}, ${tasks.length} tasks`}
+      onDragOver={(e) => {
+        if (!droppable) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        setOver(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setOver(false)}
+      onDrop={(e) => {
+        if (!droppable) return;
+        e.preventDefault();
+        setOver(false);
+        const id = Number(e.dataTransfer.getData("text/plain"));
+        if (id) actions.drop(id, status);
+      }}
+    >
       <h3 className="column-head">
         <span className="dot" aria-hidden="true" />
         {title}
