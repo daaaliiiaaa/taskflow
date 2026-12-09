@@ -1,0 +1,28 @@
+erDiagram
+    users ||--o{ tasks : owns
+    tasks ||--o{ steps : "split into (AI)"
+    users {
+        int id PK
+        varchar name
+        varchar email UK
+        varchar password_hash "argon2"
+        timestamp created_at
+    }
+    tasks {
+        int id PK
+        int user_id FK
+        varchar title
+        varchar description
+        varchar priority "low, medium, high"
+        varchar status "todo, doing, done"
+        date start_date
+        date end_date
+        timestamp created_at
+    }
+    steps {
+        int id PK
+        int task_id FK
+        int position
+        varchar text
+        boolean done
+    }
