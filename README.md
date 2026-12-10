@@ -169,4 +169,4 @@ taskflow/
 | Deema Hammouri | |
 | Feras Harb | |
 
-**Next steps:** shared team boards (projects with members), assigning a task to a teammate, and deadline reminders.
+**Next steps:** shared team boards (projects with members), assigning a task to a teammate, deadline reminders, and an AI weekly summary of what the team has finished.
